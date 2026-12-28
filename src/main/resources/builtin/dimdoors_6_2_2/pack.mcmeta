@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Dimensional Doors Fixes",
+    "pack_format": 34,
+    "supported_formats": [
+      34,
+      48
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "package": "dev.tyty.dimdoorsfixes.mixin",
+  "plugin": "dev.tyty.dimdoorsfixes.FixesMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8.5",
+  "mixins": [
+    "DecayAccessor",
+    "DungeonDoorItemMixin",
+    "DungeonTargetMixin",
+    "EscapeTargetMixin",
+    "MathUtilMixin",
+    "PrivatePocketTargetMixin",
+    "RandomTargetMixin",
+    "RestoringTargetMixin",
+    "RiftMixin",
+    "RiftRegistryMixin",
+    "prefab.StructureMixin",
+    "rpg.HeightLevelMixin",
+    "rpg.HeightServerLevelMixin",
+    "rpg.PlacementValidatorMixin"
+  ],
+  "client": [
+    "client.DetachedRiftRendererMixin",
+    "client.OverworldEnvironmentRenderingMixin",
+    "client.RiftCrackRendererMixin",
+    "iris.CommonUniformsMixin",
+    "iris.DimensionalPortalRendererMixin",
+    "iris.EntranceRiftRendererMixin",
+    "iris.IrisMixin",
+    "iris.create.SlidingEntranceRiftRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
