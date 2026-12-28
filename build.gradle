@@ -74,6 +74,9 @@ neoForge {
             // Takes comparison pictures with a shader pack. See ShaderShots.
             if (project.hasProperty('shots')) {
                 systemProperty 'dimdoorsfixes.shots', project.property('shots')
+                if (project.hasProperty('terrain')) {
+                    systemProperty 'dimdoorsfixes.terrain', 'true'
+                }
             }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -155,6 +158,7 @@ dependencies {
 
     // Optional mods. Run with -PwithIris / -PwithPrefab to load them in a development run.
     compileOnly "maven.modrinth:YL57xq9U:${iris_version}"
+    compileOnly "maven.modrinth:Xs0XTOVv:${distant_horizons_api_version}"
     compileOnly "maven.modrinth:pTJ1ZloG:${prefab_version}"
     if (project.hasProperty('withIris')) {
         localRuntime "maven.modrinth:YL57xq9U:${iris_version}"
@@ -169,6 +173,7 @@ dependencies {
 
     compileOnly 'org.jgrapht:jgrapht-core:1.1.0'
     testImplementation 'org.jgrapht:jgrapht-core:1.1.0'
+    testImplementation "maven.modrinth:YL57xq9U:${iris_version}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

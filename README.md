@@ -24,7 +24,8 @@ For [#486](https://github.com/DimensionalDevelopment/DimDoors/issues/486):
 
 - Portals no longer glow white. They use the shader pack's end portal effect.
 - Doors around a portal are lit like ordinary doors.
-- Pockets and Limbo no longer get an overworld sun, sky and clouds.
+- Pockets and Limbo no longer get an overworld sun, sky and clouds. This also works with the Euphoria Patcher mod.
+- Outlines of distant overworld terrain no longer appear around a pocket that Distant Horizons is set to ignore.
 - Dungeons are no longer almost black.
 - Rift cracks have a valid surface direction, which shaders need for lighting.
 
@@ -85,6 +86,7 @@ Visual settings are in `config/dimdoorsfixes-client.toml`. Each player has their
 | `mapPocketDimensions` | on | Give pockets and Limbo suitable shader settings. |
 | `pocketShaderDimensions` | `irons_spellbooks:pocket_dimension`, `minecraft:the_end` | Dimensions to copy shader settings from. The first one the pack knows is used. Reload the pack after changing it. |
 | `pocketBrightness` | 0.35 | Extra light in pockets with shaders on, from 0 (none) to 1 (full night vision). Not used in Limbo. |
+| `clearDistantDepth` | on | Hide leftover distant terrain in pockets that Distant Horizons is set to ignore. |
 | `riftNormals` | on | Give rift cracks a valid surface direction. |
 | `steadyRiftSpin` | on | Spin rifts at the same speed at any frame rate. |
 | `pocketSkyShader` | on | Select the right shader for overworld-style pocket skies. |
@@ -93,7 +95,8 @@ Visual settings are in `config/dimdoorsfixes-client.toml`. Each player has their
 
 - Dungeons are still darker with shaders on than without. Raise `pocketBrightness` if they are too dark for you.
 - A shader pack with no setting for voids or caves uses its End look in pockets. Photon, for example, tints them purple.
-- Distant Horizons can draw distant terrain in dimensions where you do not want it. Use its own per-dimension settings.
+- Distant Horizons draws distant terrain in every dimension by default. To turn it off for a pocket, add the dimension to
+  `ignoredDimensionCsv` in its config, for example `dimdoors:personal_pockets`.
 - Prefab's "Include Water In Overworld Dimension Only" setting also applies in pockets. That is how Prefab labels it, so
   it is unchanged.
 
@@ -119,7 +122,8 @@ You need Java 21.
   EULA in `run/eula.txt`.
 - `gradlew runClient -PwithIris -Paudit` checks that every client fix applies, then closes.
 - `gradlew runClient -PwithIris -Pshots=vanilla,before,after` takes comparison pictures. Put a shader pack in
-  `run-client/shaderpacks` and select it in Iris first.
+  `run-client/shaderpacks` and select it in Iris first. Add `-Pterrain` for a normal world instead of a flat one, which
+  Distant Horizons needs. Adding `-no-map` or `-old-depth` to `after` turns off the sky fix or the distant terrain fix.
 - Add `-PwithPrefab` to load Prefab, or `-PextraMods=<folder>` to load other jars. With Prefab loaded, the test
   `playerwithoutbedcanleavelimbo` fails because Prefab cannot send its settings to a simulated player.
 

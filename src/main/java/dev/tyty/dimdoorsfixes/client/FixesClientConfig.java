@@ -13,6 +13,7 @@ public final class FixesClientConfig {
     public static final ModConfigSpec.BooleanValue MAP_POCKET_DIMENSIONS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> POCKET_SHADER_DIMENSIONS;
     private static final ModConfigSpec.DoubleValue POCKET_BRIGHTNESS;
+    public static final ModConfigSpec.BooleanValue CLEAR_DISTANT_DEPTH;
     public static final ModConfigSpec.BooleanValue RIFT_NORMALS;
     public static final ModConfigSpec.BooleanValue STEADY_RIFT_SPIN;
     public static final ModConfigSpec.BooleanValue POCKET_SKY_SHADER;
@@ -40,6 +41,9 @@ public final class FixesClientConfig {
                 .comment("Extra light inside pockets, from 0 (none) to 1 (full night vision). Dungeons are almost black without it.",
                         "Not used in Limbo, or when the shader pack has its own settings for the pocket.")
                 .defineInRange("pocketBrightness", 0.35, 0, 1);
+        CLEAR_DISTANT_DEPTH = b
+                .comment("Hide leftover distant terrain in pockets that Distant Horizons is set to ignore.")
+                .define("clearDistantDepth", true);
         b.pop();
 
         b.push("visuals");

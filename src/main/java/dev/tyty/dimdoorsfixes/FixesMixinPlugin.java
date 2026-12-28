@@ -35,6 +35,9 @@ public final class FixesMixinPlugin implements IMixinConfigPlugin {
         if (name.startsWith("iris.create.")) {
             return isInstalled("iris") && isInstalled("create");
         }
+        if (name.startsWith("iris.dh.")) {
+            return isInstalled("iris") && isInstalled("distanthorizons");
+        }
         if (name.startsWith("iris.")) {
             return isInstalled("iris");
         }

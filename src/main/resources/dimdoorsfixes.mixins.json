@@ -29,7 +29,8 @@
     "iris.DimensionalPortalRendererMixin",
     "iris.EntranceRiftRendererMixin",
     "iris.IrisMixin",
-    "iris.create.SlidingEntranceRiftRendererMixin"
+    "iris.create.SlidingEntranceRiftRendererMixin",
+    "iris.dh.DHCompatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

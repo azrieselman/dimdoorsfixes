@@ -43,6 +43,19 @@ screenshots with Complementary Unbound and Euphoria Patches.
 - **Suggested change:** ask shader packs to list the four `dimdoors` dimensions in `dimension.properties`. This does not
   need a change in Dimensional Doors.
 - **Mixin:** `iris/IrisMixin`
+- **For Euphoria Patcher developers:** its `WildcardDimensionMap` always reports an empty `keySet()`, so other mods cannot
+  see which dimensions a pack lists. This addon works around it in `ShaderDimensions` by using only `get`.
+
+### Outlines of overworld terrain around private pockets
+
+- **Cause:** not in Dimensional Doors. When Distant Horizons 3.5.0 is told to ignore a dimension, it skips its solid pass,
+  which is what clears its depth texture. Its transparent pass still runs, and Iris gives the old texture to the shader
+  pack, which draws the last view of the previous dimension.
+- **Suggested change:** Distant Horizons should skip both passes: `IgnoredDimensionCsvHandler` cancels
+  `DhApiBeforeRenderEvent` but not `DhApiBeforeDeferredRenderEvent`. Iris should report empty depth when Distant Horizons
+  is not drawing.
+- **Mixin:** `iris/dh/DHCompatMixin`, with `DistantDrawListener`
+- **Checked:** compared in screenshots and by reading the depth texture, with the fix on and off.
 
 ### Dungeons are almost black
 

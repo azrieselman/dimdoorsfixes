@@ -1,11 +1,13 @@
 package dev.tyty.dimdoorsfixes.gametest;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.tyty.dimdoorsfixes.DimDoorsFixes;
 import dev.tyty.dimdoorsfixes.client.FixesClientConfig;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -27,12 +29,15 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.dimdev.dimdoors.block.entity.EntranceRiftBlockEntity;
 import org.dimdev.dimdoors.item.door.DimensionalDoorBlockItem;
 import org.dimdev.dimdoors.world.ModDimensions;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL30C;
 
 /**
  * With -PwithIris -Pshots=vanilla,before,after, the client makes a new flat world and photographs doors, a dungeon and Limbo without
@@ -46,6 +51,8 @@ final class ShaderShots {
     private static final BlockPos STAGE = new BlockPos(200_100, 60, 200_100);
     private static final List<View> dungeons = new ArrayList<>();
     private static View limbo;
+    // -Pterrain uses a normal world with the stage high above it, so Distant Horizons has real terrain to draw.
+    private static final boolean TERRAIN = System.getProperty("dimdoorsfixes.terrain") != null;
 
     private record Step(int ticksBefore, Runnable run) {
     }
@@ -89,14 +96,14 @@ final class ShaderShots {
         var settings = new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel("shots-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(TERRAIN ? WorldPresets.NORMAL : WorldPresets.FLAT).value()
                         .createWorldDimensions(), mc.screen);
     }
 
     private static void plan(Minecraft mc) {
         var player = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
         var overworld = mc.getSingleplayerServer().getLevel(Level.OVERWORLD);
-        int y = overworld.getMinBuildHeight() + 4;
+        int y = TERRAIN ? 130 : overworld.getMinBuildHeight() + 4;
         BlockPos gold = new BlockPos(100, y, 100);
         mc.options.hideGui = true;
         mc.options.pauseOnLostFocus = false;
@@ -105,18 +112,21 @@ final class ShaderShots {
             for (String command : List.of("time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false")) {
                 player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), command);
             }
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
             player.teleportTo(overworld, 101.5, y, 95.5, 0, 5);
         });
         server(40, () -> {
             stage(overworld, gold);
             stage(ModDimensions.PUBLIC_POCKET_DIMENSION, STAGE);
+            stage(ModDimensions.PERSONAL_POCKET_DIMENSION, STAGE);
             BlockPos.MutableBlockPos top = new BlockPos.MutableBlockPos(8, 250, 8);
             while (top.getY() > 1 && ModDimensions.LIMBO_DIMENSION.getBlockState(top).isAir()) {
                 top.move(0, -1, 0);
             }
             limbo = new View(ModDimensions.LIMBO_DIMENSION, 8.5, top.getY() + 6, 8.5, 0);
         });
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < (TERRAIN ? 0 : 3); i++) {
             BlockPos door = gold.offset(40 + i * 10, 0, 0);
             server(20, () -> player.teleportTo(overworld, door.getX() + 0.5, y, door.getZ() - 3, 0, 5));
             server(40, () -> placeLinkedDoor(overworld, door, "dimdoors_gold").teleport(player));
@@ -125,6 +135,9 @@ final class ShaderShots {
                 DimDoorsFixes.LOGGER.info("[shots] dungeon view {}", dungeons.getLast());
             });
         }
+        if (TERRAIN) {
+            step(1800, () -> DimDoorsFixes.LOGGER.info("[shots] gave Distant Horizons time to draw"));
+        }
         for (String mode : System.getProperty("dimdoorsfixes.shots").split(",")) {
             step(20, () -> {
                 boolean fixes = mode.startsWith("after");
@@ -132,9 +145,12 @@ final class ShaderShots {
                 ModConfigSpec.ConfigValue<List<String>> dimensions = FixesClientConfig.SPEC.getValues().get("shaders.pocketShaderDimensions");
                 dimensions.set(mode.equals("after-end") ? List.of("minecraft:the_end") : dimensions.getDefault());
                 for (var value : List.of(FixesClientConfig.PORTAL_MATERIAL, FixesClientConfig.DOOR_MATERIAL,
-                        FixesClientConfig.MAP_POCKET_DIMENSIONS, FixesClientConfig.RIFT_NORMALS, FixesClientConfig.POCKET_SKY_SHADER)) {
+                        FixesClientConfig.RIFT_NORMALS, FixesClientConfig.POCKET_SKY_SHADER)) {
                     value.set(fixes);
                 }
+                // Adding "-old-depth" leaves the Distant Horizons fix off, and "-no-map" leaves the dimension fix off.
+                FixesClientConfig.CLEAR_DISTANT_DEPTH.set(fixes && !mode.contains("-old-depth"));
+                FixesClientConfig.MAP_POCKET_DIMENSIONS.set(fixes && !mode.contains("-no-map"));
                 // "after-30" sets the pocket brightness to 0.30.
                 ModConfigSpec.DoubleValue brightness = FixesClientConfig.SPEC.getValues().get("shaders.pocketBrightness");
                 brightness.set(mode.matches("after-\\d+") ? Integer.parseInt(mode.substring(6)) / 100.0 : brightness.getDefault());
@@ -145,7 +161,11 @@ final class ShaderShots {
             step(80, () -> shoot(mc, mode + "-doors-night"));
             server(1, () -> overworld.setDayTime(6000));
             view(player, () -> new View(ModDimensions.PUBLIC_POCKET_DIMENSION, STAGE.getX() + 1.5, STAGE.getY(), STAGE.getZ() - 4.5, 0), mode + "-pocket");
-            for (int i = 0; i < 3; i++) {
+            view(player, () -> new View(overworld, 101.5, y, 96.5, 0), mode + "-doors-again");
+            view(player, () -> new View(ModDimensions.PERSONAL_POCKET_DIMENSION, STAGE.getX() + 1.5, STAGE.getY(), STAGE.getZ() - 4.5, 0), mode + "-private");
+            // From the edge of the floor, facing away from it. Leftover distant terrain can only show where nothing covers it.
+            view(player, () -> new View(ModDimensions.PERSONAL_POCKET_DIMENSION, STAGE.getX() + 1.5, STAGE.getY(), STAGE.getZ() - 6.5, 180), mode + "-private-void");
+            for (int i = 0; i < dungeons.size(); i++) {
                 int index = i;
                 view(player, () -> dungeons.get(index), mode + "-dungeon" + index);
             }
@@ -192,7 +212,37 @@ final class ShaderShots {
     private static void shoot(Minecraft mc, String name) {
         DimDoorsFixes.LOGGER.info("[shots] {} in {} pack {}", name, mc.level.dimension().location(),
                 IrisApi.getInstance().isShaderPackInUse());
+        if (ModList.get().isLoaded("distanthorizons") && IrisApi.getInstance().isShaderPackInUse()) {
+            var distant = Iris.getPipelineManager().getPipelineNullable().getDHCompat();
+            logDepth("before translucents", distant.getDepthTexNoTranslucent());
+            logDepth("all", distant.getDepthTex());
+        }
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), message -> { });
+    }
+
+    /** Logs how much of a Distant Horizons depth texture claims to hold terrain. Packs count anything between 0 and 1. */
+    private static void logDepth(String name, int texture) {
+        if (texture == 0) {
+            DimDoorsFixes.LOGGER.info("[shots]   distant depth, {}: no texture", name);
+            return;
+        }
+        RenderSystem.bindTexture(texture);
+        int width = GL11C.glGetTexLevelParameteri(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH);
+        int height = GL11C.glGetTexLevelParameteri(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_HEIGHT);
+        boolean depth = GL11C.glGetTexLevelParameteri(GL11C.GL_TEXTURE_2D, 0, GL30C.GL_TEXTURE_DEPTH_SIZE) > 0;
+        float[] pixels = new float[width * height];
+        GL11C.glGetTexImage(GL11C.GL_TEXTURE_2D, 0, depth ? GL11C.GL_DEPTH_COMPONENT : GL11C.GL_RED, GL11C.GL_FLOAT, pixels);
+        int terrain = 0;
+        int zero = 0;
+        for (float pixel : pixels) {
+            if (pixel > 0 && pixel < 1) {
+                terrain++;
+            } else if (pixel == 0) {
+                zero++;
+            }
+        }
+        DimDoorsFixes.LOGGER.info("[shots]   distant depth, {}: {}% terrain, {}% zero, texture {} ({}x{})", name,
+                100 * terrain / pixels.length, 100 * zero / pixels.length, texture, width, height);
     }
 
     private static void step(int ticksBefore, Runnable run) {
