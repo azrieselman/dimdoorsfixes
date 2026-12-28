@@ -42,6 +42,11 @@ Nothing is tuned for one shader pack. The mod tells Iris what is being drawn, an
 - When a rift is removed, the rifts that led to it are told, so they do not keep pointing at an empty spot.
 - Pending Limbo decay is forgotten when a world closes, so it cannot carry over into the next world you open.
 
+### Crashes
+
+- A falling block that lands inside fabric no longer crashes the game. It drops as an item. This happened after explosions
+  in pockets with mods that throw blocks, such as Explosion Overhaul.
+
 ### Recipes and models
 
 - The Garment of Reality helmet recipe makes a helmet.

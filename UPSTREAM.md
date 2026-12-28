@@ -115,6 +115,17 @@ screenshots with Complementary Unbound and Euphoria Patches.
 - **Suggested change:** clear it when the server stops.
 - **Fix:** `DimDoorsFixes.onServerStopped`
 
+## Blocks
+
+### Falling blocks crash the game when they land in fabric
+
+- **Where:** `block/FabricBlock.canBeReplaced`
+- **Cause:** it calls `context.getPlayer().isShiftKeyDown()`, but there is no player when a falling block lands. Explosion
+  Overhaul makes this common, because it turns blasted fabric into falling blocks.
+- **Suggested change:** start with `if (context.getPlayer() == null) return false;`.
+- **Mixin:** `FabricBlockMixin`
+- **Checked:** tested both ways.
+
 ## Data
 
 - **Glazed terracotta cannot be rotated** ([#521](https://github.com/DimensionalDevelopment/DimDoors/issues/521),

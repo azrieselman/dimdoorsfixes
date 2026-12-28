@@ -9,6 +9,7 @@
     "DungeonDoorItemMixin",
     "DungeonTargetMixin",
     "EscapeTargetMixin",
+    "FabricBlockMixin",
     "MathUtilMixin",
     "PrivatePocketTargetMixin",
     "RandomTargetMixin",

@@ -14,8 +14,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -23,6 +28,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -154,6 +161,60 @@ public final class FixesGameTests {
         helper.succeed();
     }
 
+    /** The reported crash: a falling block settles in a space that fabric already fills. */
+    @GameTest(template = EMPTY)
+    public static void fallingBlockLandingInFabricDoesNotCrash(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(DOOR);
+        var fabric = blackFabric().defaultBlockState();
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, fabric);
+        level.setBlockAndUpdate(pos, fabric);
+        for (int i = 0; i < 20 && !falling.isRemoved(); i++) {
+            falling.tick();
+        }
+        helper.assertTrue(falling.isRemoved(), "the falling block never landed");
+        helper.assertTrue(level.getBlockState(pos) == fabric, "the fabric was replaced");
+        helper.assertItemEntityPresent(blackFabric().asItem(), DOOR, 2);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void playerCanStillSwapFabric(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(DOOR);
+        var fabric = blackFabric().defaultBlockState();
+        helper.getLevel().setBlockAndUpdate(pos, fabric);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var stone = new ItemStack(Items.STONE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stone);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        helper.assertTrue(fabric.canBeReplaced(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stone, hit)), "stone no longer replaces fabric");
+        helper.succeed();
+    }
+
+    /** Blows up a block of fabric. With Explosion Overhaul loaded this throws fabric around, as in the reported crash. */
+    @GameTest(template = EMPTY, batch = "explosion", timeoutTicks = 400)
+    public static void explosionInFabricDoesNotCrash(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = helper.absolutePos(DOOR).above(20);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-6, -6, -6), center.offset(6, 2, 6))) {
+            level.setBlock(pos, blackFabric().defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        AABB area = new AABB(center).inflate(40);
+        for (int i = 0; i < 4; i++) {
+            level.explode(null, center.getX() + 0.5, center.getY() + 0.5 - i, center.getZ() + 0.5, 4, Level.ExplosionInteraction.TNT);
+        }
+        int thrown = level.getEntitiesOfClass(FallingBlockEntity.class, area).size();
+        DimDoorsFixes.LOGGER.info("[test] explosion threw {} falling blocks", thrown);
+        helper.assertTrue(thrown > 0 == ModList.get().isLoaded("explosionoverhaul"), thrown + " falling blocks were thrown");
+        helper.runAfterDelay(200, () -> {
+            // Blocks that flew into chunks no player keeps active are paused, not stuck.
+            helper.assertTrue(level.getEntitiesOfClass(FallingBlockEntity.class, area, block -> level.isPositionEntityTicking(block.blockPosition())).isEmpty(),
+                    "some blocks never landed");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = EMPTY, timeoutTicks = 1200)
     public static void playerWithoutBedCanLeaveLimbo(GameTestHelper helper) {
         var limbo = DimensionalDoors.getConfig().getLimboConfig();
@@ -254,6 +315,10 @@ public final class FixesGameTests {
         DimDoorsFixes.LOGGER.info("[test] gold door opened a pocket with {} furnishing blocks", blocks);
         helper.assertTrue(blocks > 0, "the door opened an empty room");
         helper.succeed();
+    }
+
+    private static Block blackFabric() {
+        return BuiltInRegistries.BLOCK.get(id("black_fabric"));
     }
 
     /** Blocks other than air, doors and pocket wall fabric. */
