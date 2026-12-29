@@ -71,6 +71,11 @@ neoForge {
             if (project.hasProperty('audit')) {
                 systemProperty 'dimdoorsfixes.audit', 'true'
             }
+            // Compares client and server light in new dungeons. See ClientLightCheck.
+            if (project.hasProperty('lightCheck')) {
+                systemProperty 'dimdoorsfixes.lightCheck', project.property('lightCheck')
+                systemProperty 'dimdoorsfixes.lightFix', project.findProperty('lightFix') ?: 'true'
+            }
             // Takes comparison pictures with a shader pack. See ShaderShots.
             if (project.hasProperty('shots')) {
                 systemProperty 'dimdoorsfixes.shots', project.property('shots')

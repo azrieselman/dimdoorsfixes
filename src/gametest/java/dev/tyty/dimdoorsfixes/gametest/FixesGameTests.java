@@ -321,14 +321,16 @@ public final class FixesGameTests {
         return BuiltInRegistries.BLOCK.get(id("black_fabric"));
     }
 
-    /** Blocks other than air, doors and pocket wall fabric. */
+    /** Blocks other than air, doors and black wall fabric. Some dungeons, such as lantredom_red, are only colored fabric. */
     private static int countDungeonBlocks(Pocket<?, ?> pocket) {
         ServerLevel level = DimensionalDoors.getWorld(pocket.getWorld());
         var box = pocket.getBox();
         int count = 0;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
             var state = level.getBlockState(pos);
-            if (!state.isAir() && !state.getBlockHolder().is(key -> key.location().getNamespace().equals("dimdoors"))) {
+            var name = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            boolean coloredFabric = name.getPath().endsWith("_fabric") && !name.getPath().startsWith("black_");
+            if (!state.isAir() && (!name.getNamespace().equals("dimdoors") || coloredFabric)) {
                 count++;
             }
         }

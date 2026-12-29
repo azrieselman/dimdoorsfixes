@@ -17,6 +17,8 @@ cannot clash with a release that contains its own fixes.
   ([#459](https://github.com/DimensionalDevelopment/DimDoors/issues/459)). You choose which doors do this in the config.
 - Gold doors placed before you installed the mod also work, as long as nobody has opened them. A door that has already
   been opened stays linked to its empty room. Break it and place it again.
+- Torches and lamps light up a new dungeon. With mods that send chunks early, such as C2ME, players could arrive before
+  the light was finished and never get the rest.
 
 ### Shaders (Iris)
 
@@ -68,6 +70,7 @@ there.
 | `dungeonDoors` | `["dimdoors:gold_door"]` | Doors that open dungeons. Use the id of the normal door item, such as `minecraft:iron_door`. Unlisted doors behave as Dimensional Doors intends. |
 | `recoverPrivatePockets` | on | Recover private pockets with a missing entrance. |
 | `limboWithoutBed` | on | Let players with no bed leave Limbo. |
+| `sendLateLight` | on | Send light that is finished after a player arrives in a pocket. |
 | `notifyLinkedRifts` | on | Tell linked rifts when a rift is removed. |
 | `clearDecayQueue` | on | Forget pending decay when a world closes. |
 | `protectPockets` | on | Refuse structures that would damage a pocket. |
@@ -124,6 +127,8 @@ You need Java 21.
 - `gradlew runClient -PwithIris -Pshots=vanilla,before,after` takes comparison pictures. Put a shader pack in
   `run-client/shaderpacks` and select it in Iris first. Add `-Pterrain` for a normal world instead of a flat one, which
   Distant Horizons needs. Adding `-no-map` or `-old-depth` to `after` turns off the sky fix or the distant terrain fix.
+- `gradlew runClient -PlightCheck=8 -PextraMods=<folder>` visits 8 new dungeons with a real client and compares its light
+  with the server's. Add `-PlightFix=false` to turn the fix off.
 - Add `-PwithPrefab` to load Prefab, or `-PextraMods=<folder>` to load other jars. With Prefab loaded, the test
   `playerwithoutbedcanleavelimbo` fails because Prefab cannot send its settings to a simulated player.
 

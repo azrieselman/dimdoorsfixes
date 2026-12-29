@@ -11,6 +11,7 @@ public final class FixesConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> DUNGEON_DOORS;
     public static final ModConfigSpec.BooleanValue RECOVER_PRIVATE_POCKETS;
     public static final ModConfigSpec.BooleanValue LIMBO_WITHOUT_BED;
+    public static final ModConfigSpec.BooleanValue SEND_LATE_LIGHT;
     public static final ModConfigSpec.BooleanValue NOTIFY_LINKED_RIFTS;
     public static final ModConfigSpec.BooleanValue CLEAR_DECAY_QUEUE;
     public static final ModConfigSpec.BooleanValue EXACT_LINK_WEIGHTS;
@@ -37,6 +38,10 @@ public final class FixesConfig {
         LIMBO_WITHOUT_BED = b
                 .comment("Let players with no bed or respawn anchor leave Limbo when \"tryPlayerBedSpawn\" is on.")
                 .define("limboWithoutBed", true);
+        SEND_LATE_LIGHT = b
+                .comment("Send light that is finished after a player has arrived in a pocket, so torches light up new dungeons.",
+                        "Needed with mods that send chunks early, such as C2ME.")
+                .define("sendLateLight", true);
         b.pop();
 
         b.push("rifts");

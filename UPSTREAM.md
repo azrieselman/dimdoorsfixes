@@ -15,6 +15,18 @@ passes with the fix on. Tests marked "tested both ways" also fail with the fix o
 - **Mixins:** `DungeonDoorItemMixin`, and `DungeonTargetMixin` for unopened doors that are already in the world.
 - **Checked:** tested both ways.
 
+### New dungeons are missing light
+
+- **Where:** `pockets/generator/SchematicGenerator.prepareAndPlacePocket`
+- **Cause:** a pocket is built in chunks that are already finished, and the player is sent there at once. Nothing makes the
+  chunks wait for their light. C2ME sends chunks sooner than vanilla, so players get half-finished light. Vanilla only
+  sends later light changes to players at the edge of their view, so it stays wrong until the chunks are sent again.
+- **Suggested change:** resend the light of the pocket's chunks once the light engine is done.
+  `ChunkMap.waitForLightBeforeSending` is simpler, but may miss light that is already being worked on in ScalableLux.
+- **Mixin:** `ChunkHolderMixin`
+- **Checked:** `lateLightReachesPlayer` in [LightTests](src/gametest/java/dev/tyty/dimdoorsfixes/gametest/LightTests.java),
+  and a real client with C2ME, with and without ScalableLux. Both tested both ways.
+
 ## Shaders
 
 All of these are for [#486](https://github.com/DimensionalDevelopment/DimDoors/issues/486). They were compared in
